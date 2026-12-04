@@ -2484,10 +2484,12 @@ function loadAudio(room) {
         audio.dataset.atmosphereId = ambience.id !== undefined ? String(ambience.id) : "";
         audio.dataset.pauses = "false";
         audio.dataset.background = "true";
-        audio.dataset.baseVolume = "0.4";
+        audio.dataset.baseVolume = "0.2";
         audio.dataset.fadeMultiplier = "1";
         audio.dataset.ignorePause = "false";
         audio.dataset.remotePlayback = "false";
+        
+        audio.volume = 0.2;
 
         item.appendChild(caption);
         item.appendChild(audio);
