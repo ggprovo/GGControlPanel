@@ -1139,7 +1139,7 @@ const rooms = {
                 pauses: false
             }
         ],
-        links: []
+        atmosphere: []
     },
 
     radio: {
@@ -1295,7 +1295,7 @@ const rooms = {
             { name: "To Helen", file: "To Helen.mp3", loop: false, pauses: false, volume: 100, panel: "backup" },
             { name: "Ricky's Mixtape", file: "Rickysmixtape.mp3", loop: false, pauses: false, volume: 100, panel: "backup" }
         ],
-        links: []
+        atmosphere: []
     },
   
     reactor: {
@@ -1399,19 +1399,10 @@ const rooms = {
                 pauses: false
             }
         ],
-        links: [
-            {
-                link: "https://science-fiction.ambient-mixer.com/gg-reactor-room-ambience",
-                id: 1
-            },
-            {
-                link: "https://science-fiction.ambient-mixer.com/gg-reactor-room-reactor-fx",
-                id: 2
-            },
-            {
-                link: "https://science-fiction.ambient-mixer.com/gg-reactor-room-coolant-fx",
-                id: 3
-            }
+        atmosphere: [
+            { name: "Room Ambience", file: "Reactor Noise.mp3", id: 1 },
+            { name: "Reactor FX", file: "Machine Hum.mp3", id: 2 },
+            { name: "Coolant FX", file: "Coolant Leak II.mp3", id: 3 }
         ]
     },
     reactor2: {
@@ -1500,19 +1491,10 @@ const rooms = {
                 pauses: false
             }
         ],
-        links: [
-            {
-                link: "https://science-fiction.ambient-mixer.com/gg-reactor-room-ambience",
-                id: 1
-            },
-            {
-                link: "https://science-fiction.ambient-mixer.com/gg-reactor-room-reactor-fx",
-                id: 2
-            },
-            {
-                link: "https://science-fiction.ambient-mixer.com/gg-reactor-room-coolant-fx",
-                id: 3
-            }
+        atmosphere: [
+            { name: "Room Ambience", file: "Reactor Noise.mp3", id: 1 },
+            { name: "Reactor FX", file: "Machine Hum.mp3", id: 2 },
+            { name: "Coolant FX", file: "Coolant Leak II.mp3", id: 3 }
         ]
     },
 
@@ -1643,7 +1625,7 @@ const rooms = {
                 pauses: false
             }
         ],
-        links: []
+        atmosphere: []
     }
 
 };
@@ -2009,16 +1991,8 @@ async function selectRoom(roomKey) {
         listenForRemoteTimer(roomKey);
     }
 
-    /* Open links ONLY if NOT on mobile */
+    // Atmosphere is now handled by audio elements in the panel.
     openedLinks = {};
-    if (!isMobile) {
-        room.links.forEach(link => {
-            const tab = window.open(link.link, "_blank");
-            if (link.id !== undefined) {
-                openedLinks[link.id] = tab;
-            }
-        });
-    }
 
     ip1 = room.ip1;
     ip2 = room.ip2;
@@ -2395,26 +2369,14 @@ function loadAudio(room) {
             }
 
 
-            /*
-             * Close corresponding tab
-             */
-
+            // Playing the corresponding sound stops its atmosphere bed.
             if (sound.id !== undefined) {
-
-                const tab =
-                    openedLinks[sound.id];
-
-                if (
-                    tab &&
-                    !tab.closed
-                ) {
-
-                    tab.close();
-
-                    delete openedLinks[
-                        sound.id
-                    ];
-                }
+                document.querySelectorAll('#audioPlayer audio[data-atmosphere="true"]').forEach(ambience => {
+                    if (ambience.dataset.atmosphereId === String(sound.id)) {
+                        ambience.pause();
+                        ambience.currentTime = 0;
+                    }
+                });
             }
 
         });
@@ -2502,6 +2464,38 @@ function loadAudio(room) {
             : audioPlayer;
         targetPlayer.appendChild(item);
 
+    });
+
+
+    // Atmosphere tracks are appended below regular room sounds and autoplay
+    // when this room is selected. Browsers may require a user gesture.
+    (room.atmosphere || []).forEach(ambience => {
+        const item = document.createElement("div");
+        item.className = "audioItem atmosphereItem";
+
+        const caption = document.createElement("figcaption");
+        caption.textContent = (ambience.name || ambience.file) + " (Atmosphere):";
+
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.src = ambience.file;
+        audio.loop = true;
+        audio.dataset.atmosphere = "true";
+        audio.dataset.atmosphereId = ambience.id !== undefined ? String(ambience.id) : "";
+        audio.dataset.pauses = "false";
+        audio.dataset.background = "true";
+        audio.dataset.baseVolume = "1";
+        audio.dataset.fadeMultiplier = "1";
+        audio.dataset.ignorePause = "false";
+        audio.dataset.remotePlayback = "false";
+
+        item.appendChild(caption);
+        item.appendChild(audio);
+        audioPlayer.appendChild(item);
+
+        audio.play().catch(error => {
+            console.warn("Atmosphere autoplay blocked by browser; use its Play control.", error);
+        });
     });
 
 }
